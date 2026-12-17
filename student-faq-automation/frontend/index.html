@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student FAQ Assistant</title>
+  <style>
+    :root{font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;color:#172033;background:#f3f6fb}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}
+    .app{width:min(760px,100%);background:white;border:1px solid #e2e8f0;border-radius:20px;box-shadow:0 18px 60px #16233a14;overflow:hidden}
+    header{padding:24px 26px;background:#172b4d;color:white}h1{font-size:22px;margin:0 0 6px}header p{margin:0;color:#cbd5e1;font-size:14px}
+    .notice{padding:10px 18px;background:#fff8e7;color:#79520b;font-size:12px;border-bottom:1px solid #f5e5bb}
+    #chat{height:430px;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:14px;background:#fbfcff}
+    .msg{max-width:88%;padding:13px 15px;border-radius:14px;line-height:1.5;white-space:pre-wrap;font-size:14px}
+    .user{align-self:flex-end;background:#dceafe;color:#173b70;border-bottom-right-radius:4px}
+    .bot{align-self:flex-start;background:#eef2f7;color:#1e293b;border-bottom-left-radius:4px}
+    .meta{font-size:11px;color:#64748b;margin-top:6px}
+    form{display:flex;gap:10px;padding:18px;border-top:1px solid #e8edf4}
+    input{flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:12px;padding:13px 14px;font:inherit;outline:none}
+    input:focus{border-color:#4778c7;box-shadow:0 0 0 3px #4778c71c}
+    button{border:0;border-radius:12px;background:#2457a6;color:white;font-weight:600;padding:0 20px;cursor:pointer}
+    button:disabled{opacity:.55;cursor:wait}
+    footer{padding:0 20px 18px;color:#64748b;font-size:11px}
+    @media(max-width:520px){body{padding:10px}.app{border-radius:14px}#chat{height:55vh}form{padding:12px}button{padding:0 14px}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header><h1>Student FAQ Assistant</h1><p>Ask questions about attendance, exams, assignments and college facilities.</p></header>
+    <div class="notice">Demo knowledge base: verify college dates and policies with your institution before relying on them.</div>
+    <section id="chat" aria-live="polite">
+      <div class="msg bot">Hello! Ask me a student-related question. If the FAQ does not contain a reliable answer, I will recommend contacting the college office or faculty.</div>
+    </section>
+    <form id="questionForm">
+      <input id="question" maxlength="500" placeholder="Type your question..." autocomplete="off" required>
+      <button id="send" type="submit">Send</button>
+    </form>
+    <footer>Powered by n8n + Ollama. Uncertain answers are flagged for human review.</footer>
+  </main>
+  <script>
+    // For local n8n: use the production URL after activating the workflow.
+    // While testing manually, change /webhook/ to /webhook-test/ and click "Execute workflow" first.
+    const WEBHOOK_URL = "http://localhost:5678/webhook/student-faq";
+
+    const form = document.getElementById("questionForm");
+    const input = document.getElementById("question");
+    const send = document.getElementById("send");
+    const chat = document.getElementById("chat");
+
+    function addMessage(text, role, meta = "") {
+      const bubble = document.createElement("div");
+      bubble.className = `msg ${role}`;
+      bubble.textContent = text;
+      if (meta) {
+        const info = document.createElement("div");
+        info.className = "meta";
+        info.textContent = meta;
+        bubble.appendChild(info);
+      }
+      chat.appendChild(bubble);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const question = input.value.trim();
+      if (!question) return;
+      addMessage(question, "user");
+      input.value = "";
+      send.disabled = true;
+      send.textContent = "Thinking...";
+      try {
+        const response = await fetch(WEBHOOK_URL, {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({question})
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.answer || `Request failed (${response.status})`);
+        const meta = data.escalated
+          ? `Needs human review · confidence ${Number(data.confidence ?? 0).toFixed(2)}`
+          : `FAQ answer · confidence ${Number(data.confidence ?? 0).toFixed(2)}`;
+        addMessage(data.answer || "No answer was returned.", "bot", meta);
+      } catch (error) {
+        addMessage(`Could not reach the FAQ service. Check that n8n is running, the workflow is active, and the webhook URL is correct. Details: ${error.message}`, "bot");
+      } finally {
+        send.disabled = false;
+        send.textContent = "Send";
+        input.focus();
+      }
+    });
+  </script>
+</body>
+</html>

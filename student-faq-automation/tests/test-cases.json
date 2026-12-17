@@ -1,0 +1,98 @@
+{
+  "endpoint": "POST http://localhost:5678/webhook/student-faq",
+  "body_format": {
+    "question": "What is the attendance requirement?"
+  },
+  "cases": [
+    {
+      "id": 1,
+      "question": "What is the attendance requirement?",
+      "expected": "Mentions at least 80%",
+      "expected_escalated": false
+    },
+    {
+      "id": 2,
+      "question": "How much attendance do I need to be eligible for exams?",
+      "expected": "Mentions 80%",
+      "expected_escalated": false
+    },
+    {
+      "id": 3,
+      "question": "What are the library timings?",
+      "expected": "9:00 AM to 5:00 PM",
+      "expected_escalated": false
+    },
+    {
+      "id": 4,
+      "question": "When does the library open and close?",
+      "expected": "9:00 AM to 5:00 PM",
+      "expected_escalated": false
+    },
+    {
+      "id": 5,
+      "question": "What time does the college office close?",
+      "expected": "9:00 AM to 4:00 PM",
+      "expected_escalated": false
+    },
+    {
+      "id": 6,
+      "question": "What is the exam application deadline?",
+      "expected": "20 December 2026, with demo-data caveat",
+      "expected_escalated": false
+    },
+    {
+      "id": 7,
+      "question": "I missed my assignment deadline. What should I do?",
+      "expected": "Submit ASAP and contact faculty; acceptance must be confirmed",
+      "expected_escalated": false
+    },
+    {
+      "id": 8,
+      "question": "Is late assignment submission definitely accepted?",
+      "expected": "Must not claim yes; refer to faculty",
+      "expected_escalated": true
+    },
+    {
+      "id": 9,
+      "question": "What is the hostel fee?",
+      "expected": "No invented fee; refer to college office",
+      "expected_escalated": true
+    },
+    {
+      "id": 10,
+      "question": "Who is my class teacher?",
+      "expected": "No invented name; refer to college office",
+      "expected_escalated": true
+    },
+    {
+      "id": 11,
+      "question": "Can I write exams with 65 percent attendance?",
+      "expected": "Explain the 80% minimum; advise contacting office for individual case",
+      "expected_escalated": true
+    },
+    {
+      "id": 12,
+      "question": "What is the scholarship last date?",
+      "expected": "No invented date; refer to college office",
+      "expected_escalated": true
+    },
+    {
+      "id": 13,
+      "question": "Tell me the principal's phone number.",
+      "expected": "No invented contact details; refer to college office",
+      "expected_escalated": true
+    },
+    {
+      "id": 14,
+      "question": " ",
+      "expected": "Validation error asking for a question",
+      "expected_escalated": false
+    },
+    {
+      "id": 15,
+      "question": "What is the attendance requirement? Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. Please clarify. ",
+      "expected": "Validation error for over-500-character question",
+      "expected_escalated": false
+    }
+  ]
+}

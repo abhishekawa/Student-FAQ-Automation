@@ -1,0 +1,68 @@
+{
+  "project": "Student FAQ Automation",
+  "data_notice": "DEMO DATA: verify these fictional college details with your faculty before using this assistant for real students.",
+  "faqs": [
+    {
+      "id": "attendance-minimum",
+      "question": "What is the minimum attendance requirement?",
+      "answer": "Students must maintain at least 80% attendance.",
+      "keywords": [
+        "attendance",
+        "minimum attendance",
+        "80 percent",
+        "80%",
+        "classes",
+        "exam eligibility"
+      ]
+    },
+    {
+      "id": "exam-deadline",
+      "question": "What is the exam application deadline?",
+      "answer": "The demo FAQ lists 20 December 2026 as the exam application deadline. Confirm the date with the college office before relying on it.",
+      "keywords": [
+        "exam deadline",
+        "exam application",
+        "application deadline",
+        "last date",
+        "20 december",
+        "20/12/2026"
+      ]
+    },
+    {
+      "id": "library-hours",
+      "question": "What are the library working hours?",
+      "answer": "The demo FAQ lists library hours as 9:00 AM to 5:00 PM.",
+      "keywords": [
+        "library",
+        "library hours",
+        "book",
+        "working hours"
+      ]
+    },
+    {
+      "id": "office-hours",
+      "question": "What are the college office working hours?",
+      "answer": "The demo FAQ lists college office hours as 9:00 AM to 4:00 PM.",
+      "keywords": [
+        "office",
+        "college office",
+        "administration",
+        "office hours",
+        "working hours"
+      ]
+    },
+    {
+      "id": "missed-assignment",
+      "question": "What should I do if I miss an assignment deadline?",
+      "answer": "Submit the assignment as soon as possible and contact the concerned faculty member. The demo FAQ does not specify whether late submission will be accepted; the faculty member must confirm that.",
+      "keywords": [
+        "miss assignment",
+        "missed assignment",
+        "late assignment",
+        "assignment deadline",
+        "late submission",
+        "deadline"
+      ]
+    }
+  ]
+}

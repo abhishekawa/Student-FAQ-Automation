@@ -1,0 +1,348 @@
+{
+  "name": "Student FAQ Automation - Ollama",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "student-faq",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "9d807c42-2eb4-491a-b2a9-6c4c835f8019",
+      "name": "Student FAQ Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        352,
+        320
+      ],
+      "webhookId": "9805cc1c-254f-4bcd-8a11-115920faaf50"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst incoming = $json.body ?? $json;\nconst question = String(incoming.question ?? '').trim();\n\nif (!question) {\n  return [{ json: { invalid: true, question: '', answer: 'Please enter a question.', confidence: 1, escalate: false } }];\n}\n\nif (question.length > 500) {\n  return [{ json: { invalid: true, question, answer: 'Please keep your question under 500 characters.', confidence: 1, escalate: false } }];\n}\n\nconst faqs = [\n  {\n    id: 'attendance-minimum',\n    question: 'What is the minimum attendance requirement?',\n    answer: 'Students must maintain a minimum of 80% attendance.',\n    keywords: ['attendance', 'minimum attendance', '80 percent', '80%', 'classes', 'exam eligibility']\n  },\n  {\n    id: 'exam-deadline',\n    question: 'What is the exam application deadline?',\n    answer: 'The demo FAQ lists 20 December 2026 as the exam application deadline. Confirm the date with the college office before relying on it.',\n    keywords: ['exam deadline', 'exam application', 'application deadline', 'last date', '20 december', '20/12/2026']\n  },\n  {\n    id: 'library-hours',\n    question: 'What are the library working hours?',\n    answer: 'The demo FAQ lists library hours as 9:00 AM to 5:00 PM.',\n    keywords: ['library', 'library hours', 'book', 'working hours']\n  },\n  {\n    id: 'office-hours',\n    question: 'What are the college office working hours?',\n    answer: 'The demo FAQ lists college office hours as 9:00 AM to 4:00 PM.',\n    keywords: ['office', 'college office', 'administration', 'office hours', 'working hours']\n  },\n  {\n    id: 'missed-assignment',\n    question: 'What should I do if I miss an assignment deadline?',\n    answer: 'Submit the assignment as soon as possible and contact the concerned faculty member. The demo FAQ does not specify whether late submission will be accepted; the faculty member must confirm that.',\n    keywords: ['miss assignment', 'missed assignment', 'late assignment', 'assignment deadline', 'late submission', 'deadline']\n  }\n];\n\nconst stopWords = new Set([\n  'what', 'is', 'the', 'a', 'an', 'to', 'of',\n  'for', 'and', 'in', 'do', 'does', 'how',\n  'can', 'i', 'my', 'are', 'be', 'should'\n]);\n\nconst normalize = text => text.toLowerCase()\n  .replace(/[^a-z0-9% ]/g, ' ')\n  .replace(/\\s+/g, ' ')\n  .trim();\n\nconst normalized = normalize(question);\n\nconst tokens = normalized.split(' ')\n  .filter(word => word.length > 2 && !stopWords.has(word));\n\nconst scored = faqs.map(faq => {\n  let score = 0;\n\n  const phrases = [faq.question, ...faq.keywords]\n    .map(normalize);\n\n  for (const phrase of phrases) {\n    if (normalized === phrase) {\n      score += 10;\n    } else if (phrase.length > 5 && normalized.includes(phrase)) {\n      score += 5;\n    } else {\n      const words = phrase.split(' ')\n        .filter(word => word.length > 2 && !stopWords.has(word));\n\n      for (const word of words) {\n        if (tokens.includes(word)) score += 2;\n      }\n    }\n  }\n\n  return { ...faq, score };\n}).sort((a, b) => b.score - a.score);\n\n// Keep only the best matching FAQ.\nconst matches = scored.filter(x => x.score >= 5).slice(0, 1);\n\nconst context = matches.map(x =>\n  `FAQ ID: ${x.id}\nQ: ${x.question}\nA: ${x.answer}`\n).join('\\n\\n');\n\n// Escalate questions that require confirmation from college staff.\nconst forceEscalation = /\\b(accepted|accept|waiver|exception|scholarship|hostel fee|phone number|class teacher|principal)\\b/i.test(question);\n\nconst prompt = `You are a careful college Student FAQ assistant. Answer ONLY from the supplied FAQ context. Do not invent college rules, dates, fees, names, policies, or exceptions.\nIf the context does not contain the answer, set confidence to 0 and say that the question needs confirmation from the college office or faculty.\nIf the context partly answers the question, clearly state what is known and what must be confirmed, and keep confidence below 0.7.\nReturn ONLY valid JSON with exactly these keys: answer (string), confidence (number from 0 to 1), escalate (boolean).\nSet escalate=true whenever confidence is below 0.7 or the context is empty.\nFAQ CONTEXT:\n${context || 'NO MATCHING FAQ FOUND.'}\nSTUDENT QUESTION:\n${question}`;\n\nreturn [{\n  json: {\n    invalid: false,\n    question,\n    context,\n    matchedFaqIds: matches.map(x => x.id),\n    matchedFaqAnswer: matches[0]?.answer ?? '',\n    forceEscalation,\n    prompt\n  }\n}];\n"
+      },
+      "id": "777e032f-4900-44d2-90b6-fb7cf0f5f2c6",
+      "name": "Prepare FAQ Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "is-invalid-input",
+              "leftValue": "={{ $json.invalid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b50d56c4-ad07-4749-ac27-483f86ee1316",
+      "name": "Validate Input",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { answer: $json.answer, confidence: $json.confidence, escalated: false, error: true } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "31049106-0cc4-434e-b180-215f0d01210e",
+      "name": "Respond Invalid Input",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1232,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:11434/api/generate",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "model",
+              "value": "llama3.2:1b"
+            },
+            {
+              "name": "prompt",
+              "value": "={{ $json.prompt }}"
+            },
+            {
+              "name": "stream",
+              "value": "={{ false }}"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "6d827ca6-232b-42a0-aaa6-b9daf2ebb0e9",
+      "name": "Ask Ollama",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1232,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst prepared = $('Prepare FAQ Context').first().json;\n\nconst hasContext = Boolean(prepared.context);\nconst forceEscalation = Boolean(prepared.forceEscalation);\n\nconst answer = hasContext\n  ? prepared.matchedFaqAnswer\n  : 'I could not find this information in the student FAQ. Please contact the college office or the concerned faculty member.';\n\nconst needsEscalation = !hasContext || forceEscalation;\n\nreturn [{\n  json: {\n    question: prepared.question,\n    answer,\n    confidence: hasContext ? 1 : 0,\n    escalate: needsEscalation,\n    matchedFaqIds: prepared.matchedFaqIds ?? [],\n    source: hasContext\n      ? 'student-faq-demo-knowledge-base'\n      : 'no-match'\n  }\n}];\n"
+      },
+      "id": "096b9ca7-dd51-4bb5-a4bc-2a10ae9f8516",
+      "name": "Validate AI Answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "requires-escalation",
+              "leftValue": "={{ $json.escalate }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1bd70cb9-c9aa-4cba-96f6-5750765466ff",
+      "name": "Confidence Below 0.7?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1904,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  question: $json.question,\n  answer: $json.answer,\n  confidence: $json.confidence,\n  escalate: true,\n  needs_human_review: true,\n  matched_faq_ids: $json.matchedFaqIds,\n  source: $json.source\n} }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "f822d969-e6db-4400-93ca-22da81022932",
+      "name": "Respond - Escalation",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2192,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { answer: $json.answer, confidence: $json.confidence, escalated: false, needs_human_review: false, matched_faq_ids: $json.matchedFaqIds } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "c7b0d09b-5bf4-4853-b6c1-326794d347ba",
+      "name": "Respond - Answer",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2192,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst prepared = $('Prepare FAQ Context').first().json;\nconst raw = String($json.response ?? '').trim();\nlet result = null;\n\ntry {\n  result = JSON.parse(raw);\n} catch (e) {\n  const first = raw.indexOf('{');\n  const last = raw.lastIndexOf('}');\n  if (first >= 0 && last > first) {\n    try {\n      result = JSON.parse(raw.slice(first, last + 1));\n    } catch (_) {}\n  }\n}\n\nlet answer = typeof result?.answer === 'string'\n  ? result.answer.trim()\n  : '';\n\nlet confidence = Number(result?.confidence);\n\nif (!Number.isFinite(confidence)) confidence = 0;\n\nconfidence = Math.max(0, Math.min(1, confidence));\n\nconst hasContext = Boolean(prepared.context);\n\nconst needsEscalation =\n  Boolean(prepared.forceEscalation) ||\n  !hasContext ||\n  !answer ||\n  confidence < 0.7 ||\n  result?.escalate === true;\n\nif (needsEscalation && !answer) {\n  answer = 'I could not verify this from the student FAQ. Please contact the college office or the concerned faculty member.';\n}\n\nif (!hasContext) {\n  answer = 'I could not find this information in the student FAQ. Please contact the college office or the concerned faculty member.';\n}\n\nreturn [{\n  json: {\n    question: prepared.question,\n    answer,\n    confidence,\n    escalate: needsEscalation,\n    matchedFaqIds: prepared.matchedFaqIds ?? [],\n    source: hasContext\n      ? 'student-faq-demo-knowledge-base'\n      : 'no-match'\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1456,
+        432
+      ],
+      "id": "cdd61028-a769-485e-a992-ce97e5cbbb07",
+      "name": "Parse Ollama Response"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst question = $input.first().json.body.question;\n\nconst faqContext = `\nSTUDENT FAQ KNOWLEDGE BASE:\n\n1. Minimum attendance requirement: 80%.\n2. Exam registration deadline: 20 December 2026.\n3. Library timings: 9 AM to 5 PM.\n4. College office timings: 9 AM to 4 PM.\n5. If a student misses an assignment, they should\ncontact the concerned faculty member.\n\n`;\n\nconst prompt = `\nYou are a helpful Student FAQ Assistant.\n\nAnswer the student's question using ONLY the\nprovided college information.\n\nIf the answer is not available, say:\n\"Please contact the college office for clarification.\"\n\nKeep answers short, clear and student-friendly.\n\nCollege information:\n${faqContext}\n\nStudent question:\n${question}\n\nAnswer:\n`;\n\nreturn [{\n  json: {\n    question,\n    prompt\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        320
+      ],
+      "id": "9b28eed6-80c8-4a83-9f39-57b058c483b8",
+      "name": "Prepare FAQ Context1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Student FAQ Webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare FAQ Context1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare FAQ Context": {
+      "main": [
+        [
+          {
+            "node": "Validate Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Input": {
+      "main": [
+        [
+          {
+            "node": "Respond Invalid Input",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask Ollama",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Ollama": {
+      "main": [
+        [
+          {
+            "node": "Parse Ollama Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate AI Answer": {
+      "main": [
+        [
+          {
+            "node": "Confidence Below 0.7?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confidence Below 0.7?": {
+      "main": [
+        [
+          {
+            "node": "Respond - Escalation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Ollama Response": {
+      "main": [
+        [
+          {
+            "node": "Validate AI Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare FAQ Context1": {
+      "main": [
+        [
+          {
+            "node": "Prepare FAQ Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "56604aeb-95b8-4007-921d-081b6fd60063",
+  "meta": {
+    "instanceId": "3c03537bdbe84efb1da3656c800790c219ae32b44a7c8dec1bc5ce6a9279e3f2"
+  },
+  "nodeGroups": [],
+  "id": "wZJPr0ZWYDZaBySI",
+  "tags": []
+}
